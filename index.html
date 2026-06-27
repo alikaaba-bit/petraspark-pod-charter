@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PetraSpark — Pod Operating Model & Role Charter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EAEEF2;
+    --card:#FFFFFF;
+    --ink:#13202D;
+    --ink-soft:#4A5B6C;
+    --ink-faint:#8696A6;
+    --line:#D2DAE2;
+    --line-soft:#E4EAEF;
+    --accent:#1D4E89;
+
+    --chip-bg:#EDF2F6;
+    --chip-ink:#33485C;
+
+    /* role identities */
+    --c-client:#5B6B7B;
+    --c-account:#2F5DA6;
+    --c-product:#1E7A6B;
+    --c-order:#B5762A;
+    --c-central:#6A5B8A;
+    --c-factory:#A4503C;
+
+    --display:'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --body:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif;
+    --mono:ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:48px 28px 80px}
+
+  /* ---------- header ---------- */
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--accent);font-weight:600;margin:0 0 14px;
+  }
+  h1{
+    font-family:var(--display);
+    font-weight:700;font-size:clamp(30px,5vw,46px);
+    letter-spacing:-.02em;line-height:1.04;margin:0 0 14px;
+  }
+  .lead{font-size:17px;color:var(--ink-soft);max-width:62ch;margin:0 0 22px}
+  .meta-row{
+    display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;
+    border-top:1px solid var(--line);padding-top:18px;margin-top:6px;
+  }
+  .meta{
+    font-family:var(--mono);font-size:11px;color:var(--ink-faint);
+    letter-spacing:.04em;
+  }
+  .meta b{color:var(--ink-soft);font-weight:600}
+
+  /* ---------- section scaffolding ---------- */
+  .section{margin-top:54px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
+  .sec-num{
+    font-family:var(--mono);font-size:12px;color:var(--accent);
+    font-weight:600;letter-spacing:.1em;
+  }
+  .sec-title{font-family:var(--display);font-weight:600;font-size:22px;letter-spacing:-.01em;margin:0}
+  .sec-sub{font-size:14px;color:var(--ink-soft);margin:6px 0 0;max-width:70ch}
+
+  /* ---------- legend ---------- */
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .key{
+    display:inline-flex;align-items:center;gap:7px;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:5px 12px 5px 9px;font-size:12.5px;font-weight:600;color:var(--ink);
+  }
+  .dot{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+
+  /* ---------- swimlane ---------- */
+  .swim-note{font-size:12.5px;color:var(--ink-faint);margin:0 0 12px;font-family:var(--mono);letter-spacing:.02em}
+  .swim{
+    overflow-x:auto;background:var(--card);
+    border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 1px 0 rgba(19,32,45,.03);
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:172px repeat(8, minmax(166px,1fr));
+    min-width:1180px;
+  }
+  .cell{
+    border-right:1px solid var(--line-soft);
+    border-bottom:1px solid var(--line-soft);
+    padding:10px;min-height:96px;
+    background:linear-gradient(180deg,rgba(234,238,242,.18),transparent 30%);
+  }
+  .cell.empty{background:repeating-linear-gradient(135deg,transparent,transparent 9px,rgba(210,218,226,.16) 9px,rgba(210,218,226,.16) 10px)}
+  .lane-label{
+    position:sticky;left:0;z-index:3;
+    background:var(--card);
+    border-right:1px solid var(--line);
+    border-bottom:1px solid var(--line-soft);
+    padding:12px 12px 12px 14px;
+    display:flex;flex-direction:column;justify-content:center;gap:5px;
+  }
+  .lane-label::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--role)}
+  .lane-name{font-family:var(--display);font-weight:600;font-size:14px;color:var(--ink);letter-spacing:-.01em}
+  .lane-tag{font-size:11px;color:var(--ink-faint);line-height:1.35}
+
+  /* stage header */
+  .stage-h{
+    position:sticky;top:0;
+    border-bottom:1px solid var(--line);
+    background:#F4F7FA;padding:12px 10px;min-height:auto;
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .stage-h.corner{position:sticky;left:0;z-index:4;background:#EEF2F6;border-right:1px solid var(--line)}
+  .stage-idx{font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:600;letter-spacing:.1em}
+  .stage-name{font-family:var(--display);font-weight:600;font-size:12.5px;color:var(--ink);line-height:1.2}
+  .corner-txt{font-family:var(--mono);font-size:10px;color:var(--ink-faint);letter-spacing:.14em;text-transform:uppercase}
+
+  /* step card */
+  .step{
+    background:#fff;border:1px solid var(--line-soft);
+    border-left:3px solid var(--role);border-radius:8px;
+    padding:8px 9px;height:100%;
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .step .act{font-weight:600;font-size:12.5px;color:var(--ink);line-height:1.32}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+  .chip{
+    font-family:var(--mono);font-size:10px;letter-spacing:.01em;
+    background:var(--chip-bg);color:var(--chip-ink);
+    padding:2px 6px;border-radius:5px;white-space:nowrap;
+  }
+  .chip.sys{background:#E7EEF7;color:#284b73}
+  .ghost{font-size:11.5px;color:var(--ink-faint);font-style:italic;align-self:center;margin:auto 0}
+  .handoff{
+    display:inline-flex;align-items:center;gap:5px;align-self:flex-start;
+    background:var(--accent);color:#fff;font-weight:600;
+    font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 7px;border-radius:5px;
+  }
+  .gm-strip{
+    grid-column:2 / -1;background:#F1EEF7;border-top:1px dashed var(--c-central);
+    padding:8px 12px;font-size:12px;color:#4b4068;
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .gm-strip .chip{background:#E7E0F2;color:#4b4068}
+
+  /* ---------- JD cards ---------- */
+  .jd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .jd{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:0;overflow:hidden;display:flex;flex-direction:column;
+  }
+  .jd-top{padding:18px 20px 16px;border-top:4px solid var(--role)}
+  .jd-role{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--role);font-weight:600;margin:0 0 6px}
+  .jd-name{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;margin:0 0 8px}
+  .jd-mission{font-size:13.5px;color:var(--ink-soft);margin:0;line-height:1.45}
+  .jd-body{padding:4px 20px 20px;display:flex;flex-direction:column;gap:15px;flex:1}
+  .block-label{
+    font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-faint);font-weight:600;margin:0 0 7px;
+  }
+  .jd ul{margin:0;padding-left:17px}
+  .jd li{font-size:13px;color:var(--ink);margin-bottom:5px;line-height:1.42}
+  .jd li:last-child{margin-bottom:0}
+  .modchips{display:flex;flex-wrap:wrap;gap:5px}
+  .kpi{display:flex;flex-wrap:wrap;gap:5px}
+  .kpi .chip{background:#EAF3EE;color:#1d5e4f}
+  .flow-io{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px}
+  .io{flex:1;min-width:120px;background:#F4F7FA;border:1px solid var(--line-soft);border-radius:8px;padding:9px 11px}
+  .io .block-label{margin-bottom:4px}
+  .io span{color:var(--ink);font-weight:500}
+  .not{font-size:12.5px;color:var(--ink-soft);background:#FBF3F1;border:1px solid #F0DDD7;border-radius:8px;padding:9px 11px;line-height:1.42}
+  .not b{color:#9a4f3c}
+  .gapnote{font-size:11.5px;color:#8a6a2a;background:#FBF6EA;border:1px solid #EFE2C4;border-radius:7px;padding:7px 10px;line-height:1.4;font-family:var(--mono);letter-spacing:.01em}
+
+  /* ---------- scaling band ---------- */
+  .band{background:var(--ink);color:#E7EDF3;border-radius:14px;padding:26px 28px}
+  .band h3{font-family:var(--display);font-weight:600;font-size:19px;margin:0 0 14px;color:#fff;letter-spacing:-.01em}
+  .band .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+  .band .col p{margin:0 0 6px;font-size:13.5px;color:#C6D2DE;line-height:1.5}
+  .band .col .h{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#7FA8D4;font-weight:600;margin:0 0 8px}
+  .band b{color:#fff}
+
+  /* ---------- footer ---------- */
+  .foot{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+  .foot .block-label{margin-bottom:10px}
+  .foot ol{margin:0;padding-left:18px}
+  .foot li{font-size:13px;color:var(--ink-soft);margin-bottom:8px;line-height:1.46}
+  .foot li b{color:var(--ink)}
+  code{font-family:var(--mono);font-size:.88em;background:var(--chip-bg);color:var(--chip-ink);padding:1px 5px;border-radius:4px}
+
+  a{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  @media (max-width:840px){
+    .jd-grid{grid-template-columns:1fr}
+    .band .cols{grid-template-columns:1fr}
+    .wrap{padding:34px 18px 60px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <p class="eyebrow">Operating Model · v1</p>
+    <h1>The PetraSpark Pod — flow &amp; role charter</h1>
+    <p class="lead">One cloneable commercial cell of three seats, mapped onto the live ERP. Central services and the China factory sit outside the pod and are never cloned. This is the document you hand a new hire.</p>
+    <div class="meta-row">
+      <span class="meta"><b>Pod size</b> · 3 seats</span>
+      <span class="meta">·</span>
+      <span class="meta"><b>Clones into</b> · Pod 2, Pod 3, …</span>
+      <span class="meta">·</span>
+      <span class="meta"><b>Grounded in</b> · Next.js / Supabase ERP (db/schema.ts)</span>
+      <span class="meta">·</span>
+      <span class="meta"><b>Plus 1</b> · GM (profit-share)</span>
+    </div>
+  </header>
+
+  <!-- LEGEND -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <div>
+        <h2 class="sec-title">Who's in the picture</h2>
+        <p class="sec-sub">Three pod seats own the deal end-to-end. Everything in grey is shared infrastructure the pod draws on — built once, scaled on its own curve.</p>
+      </div>
+    </div>
+    <div class="legend">
+      <span class="key"><span class="dot" style="background:var(--c-client)"></span>Client (via portal)</span>
+      <span class="key"><span class="dot" style="background:var(--c-account)"></span>Account Lead — pod</span>
+      <span class="key"><span class="dot" style="background:var(--c-product)"></span>Product Manager — pod</span>
+      <span class="key"><span class="dot" style="background:var(--c-order)"></span>Order Manager — pod</span>
+      <span class="key"><span class="dot" style="background:var(--c-central)"></span>Central / Shared</span>
+      <span class="key"><span class="dot" style="background:var(--c-factory)"></span>Factory (China)</span>
+    </div>
+  </section>
+
+  <!-- SWIMLANE -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <div>
+        <h2 class="sec-title">The flow, end to end</h2>
+        <p class="sec-sub">Read left→right as one deal moves through the system. Each card shows the action plus the exact ERP state it writes. The amber baton is the one hard handoff inside the pod: Product Manager → Order Manager at order placement.</p>
+      </div>
+    </div>
+    <p class="swim-note">// scroll horizontally · monospace tags = live tables / statuses in your ERP</p>
+
+    <div class="swim">
+      <div class="grid">
+
+        <!-- HEADER ROW -->
+        <div class="cell stage-h corner"><span class="corner-txt">Stage →</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S1</span><span class="stage-name">Lead &amp; Intake</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S2</span><span class="stage-name">Sample + Quote Build</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S3</span><span class="stage-name">Sign-off &amp; Feedback</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S4</span><span class="stage-name">Production Order + Gate</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S5</span><span class="stage-name">Production &amp; QC</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S6</span><span class="stage-name">Ship &amp; Deliver</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S7</span><span class="stage-name">Invoice &amp; Payment</span></div>
+        <div class="cell stage-h"><span class="stage-idx">S8</span><span class="stage-name">Reorder</span></div>
+
+        <!-- CLIENT LANE -->
+        <div class="lane-label" style="--role:var(--c-client)">
+          <span class="lane-name">Client</span>
+          <span class="lane-tag">Self-serves through the token portal</span>
+        </div>
+        <div class="cell" style="--role:var(--c-client)"><div class="ghost">Inbound enquiry</div></div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-client)"><div class="step"><span class="act">Accepts quote &amp; signs off sample</span><div class="chips"><span class="chip">/portal/agreement</span><span class="chip">/portal/samples</span></div></div></div>
+        <div class="cell" style="--role:var(--c-client)"><div class="step"><span class="act">Approves order</span><div class="chips"><span class="chip">/portal/orders</span><span class="chip sys">awaiting_client_approval</span></div></div></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-client)"><div class="step"><span class="act">Submits reorder / dieline</span><div class="chips"><span class="chip">/portal/request</span><span class="chip sys">dieline_requests.new</span></div></div></div>
+
+        <!-- ACCOUNT LEAD LANE -->
+        <div class="lane-label" style="--role:var(--c-account)">
+          <span class="lane-name">Account Lead</span>
+          <span class="lane-tag">Owns the relationship A–Z + reorders</span>
+        </div>
+        <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Qualify lead · run intake · capture ship-to</span><div class="chips"><span class="chip">/leads</span><span class="chip">/intake</span><span class="chip sys">clients.leadStage</span></div></div></div>
+        <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Brief PM on the sample request · issue portal token</span><div class="chips"><span class="chip">generateClientPortalToken</span></div></div></div>
+        <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Send quote · chase acceptance · get client go-ahead <em>(48 hr SLA)</em></span><div class="chips"><span class="chip">/quotes/external</span><span class="chip sys">status: sent→approved</span></div></div></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Trigger reorder · grow account (multi-SKU)</span><div class="chips"><span class="chip">comms_log</span><span class="chip sys">no /reorders yet</span></div></div></div>
+
+        <!-- PRODUCT MANAGER LANE -->
+        <div class="lane-label" style="--role:var(--c-product)">
+          <span class="lane-name">Product Manager</span>
+          <span class="lane-tag">New-product dev → first PO</span>
+        </div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-product)"><div class="step"><span class="act">Confirm sample received · build sample (digital/offset) · build internal cost + external quote</span><div class="chips"><span class="chip sys">SAM-2026-NNN</span><span class="chip">sample_items</span><span class="chip">/quotes/internal</span><span class="chip">draftQuoteCopy</span></div></div></div>
+        <div class="cell" style="--role:var(--c-product)"><div class="step"><span class="act">Run revisions · log decision if taken off-portal</span><div class="chips"><span class="chip sys">revision_requested</span><span class="chip">decisionSource</span></div></div></div>
+        <div class="cell" style="--role:var(--c-product)"><div class="step"><span class="handoff">Baton ↓ Order Mgr</span><span class="act">Place the FIRST production order on go-ahead</span><div class="chips"><span class="chip">/orders/new</span><span class="chip sys">ORD-2026-NNN</span></div></div></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+
+        <!-- ORDER MANAGER LANE -->
+        <div class="lane-label" style="--role:var(--c-order)">
+          <span class="lane-name">Order Manager</span>
+          <span class="lane-tag">Owns the order PO → delivered</span>
+        </div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-order)"><div class="step"><span class="act">Confirm deposit gate · release to production</span><div class="chips"><span class="chip sys">paymentGatesProduction</span><span class="chip">releasedToProductionAt</span></div></div></div>
+        <div class="cell" style="--role:var(--c-order)"><div class="step"><span class="act">Run production board · QC checkpoints</span><div class="chips"><span class="chip">/production</span><span class="chip sys">quality_check</span><span class="chip">qc_photo</span></div></div></div>
+        <div class="cell" style="--role:var(--c-order)"><div class="step"><span class="act">Book freight batches · tracking · confirm delivery · proactive updates</span><div class="chips"><span class="chip">order_shipments</span><span class="chip sys">delivered</span><span class="chip">actualDeliveryDate</span></div></div></div>
+        <div class="cell" style="--role:var(--c-order)"><div class="step"><span class="act">Trigger balance invoice</span><div class="chips"><span class="chip">documents.invoice_balance</span></div></div></div>
+        <div class="cell empty"></div>
+
+        <!-- CENTRAL LANE -->
+        <div class="lane-label" style="--role:var(--c-central)">
+          <span class="lane-name">Central / Shared</span>
+          <span class="lane-tag">Marketing · Design · Finance · GM</span>
+        </div>
+        <div class="cell" style="--role:var(--c-central)"><div class="step"><span class="act">Marketing generates the lead</span><div class="chips"><span class="chip">GA → /leads</span></div></div></div>
+        <div class="cell" style="--role:var(--c-central)"><div class="step"><span class="act">Design delivers artwork / dielines</span><div class="chips"><span class="chip">dieline_requests</span><span class="chip">file_attachments.artwork</span></div></div></div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-central)"><div class="step"><span class="act">Finance issues deposit invoice</span><div class="chips"><span class="chip">documents.invoice_deposit</span><span class="chip sys">payments.deposit</span></div></div></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-central)"><div class="step"><span class="act">Finance issues balance · records payment · closes order</span><div class="chips"><span class="chip">documents.invoice_full</span><span class="chip sys">paid_in_full</span></div></div></div>
+        <div class="cell empty"></div>
+
+        <!-- GM strip spanning central -->
+        <div class="lane-label" style="--role:var(--c-central);min-height:0;padding-top:8px;padding-bottom:8px">
+          <span class="lane-tag" style="font-weight:600;color:var(--c-central)">GM oversight</span>
+        </div>
+        <div class="gm-strip">GM owns the numbers across every pod, not a stage in any one of them —
+          <span class="chip">/margin</span><span class="chip">Dashboard · EBITDA targets</span><span class="chip">factory capacity</span><span class="chip">/settings/users</span>
+        </div>
+
+        <!-- FACTORY LANE -->
+        <div class="lane-label" style="--role:var(--c-factory)">
+          <span class="lane-name">Factory (China)</span>
+          <span class="lane-tag">One supply engine all pods feed</span>
+        </div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-factory)"><div class="step"><span class="act">Produce sample</span><div class="chips"><span class="chip sys">samples.in_production</span></div></div></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+        <div class="cell" style="--role:var(--c-factory)"><div class="step"><span class="act">Manufacture order + QC</span><div class="chips"><span class="chip">assignedSupplierId</span><span class="chip">producedQuantity</span></div></div></div>
+        <div class="cell" style="--role:var(--c-factory)"><div class="step"><span class="act">Goods handed to freight</span><div class="chips"><span class="chip sys">incoterm = FOB</span></div></div></div>
+        <div class="cell empty"></div>
+        <div class="cell empty"></div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLE CHARTERS -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <div>
+        <h2 class="sec-title">Role charters</h2>
+        <p class="sec-sub">Each seat defined by the slice of the flow it owns, the ERP modules it lives in, the scorecard metric it's judged on, and — critically — what it is <em>not</em> responsible for. The "not" lines are what keep two seats from owning the same outcome.</p>
+      </div>
+    </div>
+
+    <div class="jd-grid">
+
+      <!-- ACCOUNT LEAD -->
+      <article class="jd" style="--role:var(--c-account)">
+        <div class="jd-top">
+          <p class="jd-role">Pod Seat 1</p>
+          <h3 class="jd-name">Account Lead</h3>
+          <p class="jd-mission">Single owner of the client relationship from first contact through every reorder. The face the customer knows; the throat to choke for "is this account happy and growing."</p>
+        </div>
+        <div class="jd-body">
+          <div>
+            <p class="block-label">Owns end-to-end</p>
+            <ul>
+              <li>Lead qualification, full intake, and ship-to capture</li>
+              <li>Quote delivery to the client, acceptance chase, and the 48-hour quote promise</li>
+              <li>Portal token issuance and the client's entire portal experience</li>
+              <li>Reorders, account growth, and the push to multi-SKU programs</li>
+              <li>Comms log — every client touch recorded against the account</li>
+            </ul>
+          </div>
+          <div>
+            <p class="block-label">Lives in these modules</p>
+            <div class="modchips">
+              <span class="chip">/leads</span><span class="chip">/intake</span><span class="chip">/clients/[id]</span><span class="chip">/quotes/external (send)</span><span class="chip">comms_log</span><span class="chip">portal token</span>
+            </div>
+          </div>
+          <div>
+            <p class="block-label">Measured by (scorecard)</p>
+            <div class="kpi">
+              <span class="chip">New Customer Accounts #</span><span class="chip">Repeat Customer Rate %</span><span class="chip">AOV $</span><span class="chip">Quote→PO Win Rate %</span><span class="chip">Quote Turnaround hrs</span>
+            </div>
+          </div>
+          <div class="flow-io">
+            <div class="io"><p class="block-label">Receives from</p><span>Central marketing (the lead)</span></div>
+            <div class="io"><p class="block-label">Hands to</p><span>Product Manager (the sample brief)</span></div>
+          </div>
+          <p class="gapnote">⚠ No <code>/reorders</code> module exists yet (roadmap Tier 2.1). Until it ships, reorder is owned by willpower + comms_log, not the system.</p>
+          <p class="not"><b>NOT responsible for:</b> making samples, building cost sheets, or chasing the factory. Once the client says yes, the Account Lead stops touching the mechanics and the pod takes over.</p>
+        </div>
+      </article>
+
+      <!-- PRODUCT MANAGER -->
+      <article class="jd" style="--role:var(--c-product)">
+        <div class="jd-top">
+          <p class="jd-role">Pod Seat 2</p>
+          <h3 class="jd-name">Product Manager</h3>
+          <p class="jd-mission">Turns a sample request into an approved, priced, production-ready product — then places the first order and hands off. Lola's seat. Owns everything up to "this product is real and repeatable."</p>
+        </div>
+        <div class="jd-body">
+          <div>
+            <p class="block-label">Owns end-to-end</p>
+            <ul>
+              <li>Confirming the sample request is received and complete</li>
+              <li>Sample build — digital vs offset call, supplier coordination, shipping the sample</li>
+              <li>Internal cost build-up and the customer-facing quote (markup, FX, copy)</li>
+              <li>Revisions and re-samples until the client signs off</li>
+              <li>Placing the <b>first</b> production order, then the baton pass to Order Manager</li>
+              <li>New SKU intake for the account</li>
+            </ul>
+          </div>
+          <div>
+            <p class="block-label">Lives in these modules</p>
+            <div class="modchips">
+              <span class="chip">/samples</span><span class="chip">/quotes/internal</span><span class="chip">/quotes/external (build)</span><span class="chip">/skus/new</span><span class="chip">/orders/new</span>
+            </div>
+          </div>
+          <div>
+            <p class="block-label">Measured by (scorecard)</p>
+            <div class="kpi">
+              <span class="chip">Samples Shipped #</span><span class="chip">Sample→PO Conversion %</span><span class="chip">Avg Quoted Margin %</span><span class="chip">Sample cycle time</span>
+            </div>
+          </div>
+          <div class="flow-io">
+            <div class="io"><p class="block-label">Receives from</p><span>Account Lead (sample brief)</span></div>
+            <div class="io"><p class="block-label">Hands to</p><span>Order Manager (placed PO)</span></div>
+          </div>
+          <p class="not"><b>NOT responsible for:</b> the order once it's placed — production timeline, QC, freight and delivery are the Order Manager's, full stop. The PM is a consultable product expert after handoff, never co-accountable for on-time delivery.</p>
+        </div>
+      </article>
+
+      <!-- ORDER MANAGER -->
+      <article class="jd" style="--role:var(--c-order)">
+        <div class="jd-top">
+          <p class="jd-role">Pod Seat 3 · hire first</p>
+          <h3 class="jd-name">Order Manager</h3>
+          <p class="jd-mission">Owns every order from PO placement to delivered box — including when the factory slips. The single accountable owner for on-time delivery and proactive client updates. This is your first new hire.</p>
+        </div>
+        <div class="jd-body">
+          <div>
+            <p class="block-label">Owns end-to-end</p>
+            <ul>
+              <li>Deposit gate clearance and release to production</li>
+              <li>Driving the production board through the 19-state pipeline</li>
+              <li>QC checkpoints and photo evidence</li>
+              <li>Freight booking (incl. multi-batch), tracking, and delivery confirmation</li>
+              <li>Proactive status updates to the client — no silence between order and delivery</li>
+              <li>Triggering the balance invoice with Finance at ship</li>
+            </ul>
+          </div>
+          <div>
+            <p class="block-label">Lives in these modules</p>
+            <div class="modchips">
+              <span class="chip">/orders/[id]</span><span class="chip">/production</span><span class="chip">order_shipments</span><span class="chip">qc_photo / shipping_doc</span><span class="chip">documents (invoice)</span>
+            </div>
+          </div>
+          <div>
+            <p class="block-label">Measured by (scorecard)</p>
+            <div class="kpi">
+              <span class="chip">On-Time Delivery %</span><span class="chip">Claims / Reprints Rate %</span><span class="chip">Order cycle time</span><span class="chip">Total POs Signed #</span>
+            </div>
+          </div>
+          <div class="flow-io">
+            <div class="io"><p class="block-label">Receives from</p><span>Product Manager (placed PO)</span></div>
+            <div class="io"><p class="block-label">Hands to</p><span>Finance (balance invoice) · client (delivery)</span></div>
+          </div>
+          <p class="gapnote">⚠ The ERP has no OTD timer and no 48-hr SLA clock yet (roadmap Tier 1.1); <code>suppliers.onTimeDeliveryRate</code> is hand-entered. This seat's #1 KPI isn't auto-measured until that ships.</p>
+          <p class="not"><b>NOT responsible for:</b> pricing, sample decisions, or the client relationship. The Order Manager executes a sold order; they don't renegotiate it. Account questions route back to the Account Lead.</p>
+        </div>
+      </article>
+
+      <!-- GM -->
+      <article class="jd" style="--role:var(--c-central)">
+        <div class="jd-top">
+          <p class="jd-role">Above the pods · profit-share</p>
+          <h3 class="jd-name">General Manager</h3>
+          <p class="jd-mission">Runs the whole business A–Z so you don't have to: hiring, pod performance, factory capacity, and margin. Owns outcomes across every pod — not a stage inside any one of them.</p>
+        </div>
+        <div class="jd-body">
+          <div>
+            <p class="block-label">Owns end-to-end</p>
+            <ul>
+              <li>Hiring, onboarding, and cloning pods as volume demands</li>
+              <li>Pod performance — each pod's book of revenue, margin, and OTD</li>
+              <li><b>Balancing pod demand against factory capacity</b> (the real scaling ceiling)</li>
+              <li>Margin integrity and the EBITDA ramp ($40K → $180K/mo target)</li>
+              <li>Central services: marketing, design, finance, eng priorities</li>
+            </ul>
+          </div>
+          <div>
+            <p class="block-label">Lives in these modules</p>
+            <div class="modchips">
+              <span class="chip">/margin</span><span class="chip">Dashboard / scorecard</span><span class="chip">/settings/users</span>
+            </div>
+          </div>
+          <div>
+            <p class="block-label">Measured by (scorecard)</p>
+            <div class="kpi">
+              <span class="chip">EBITDA vs GOOD/BETTER/BEST</span><span class="chip">Gross Margin %</span><span class="chip">Pod count &amp; utilization</span>
+            </div>
+          </div>
+          <p class="gapnote">Comp: profit-share, not raw net. Tie 3–5% to <b>contribution margin or a KPI bundle</b> (growth + margin % + OTD), define "bottom line" in writing, and expect to open the books for them to trust the payout.</p>
+          <p class="not"><b>NOT a super-IC.</b> If the GM is doing any pod seat's job for more than a transition window, the pod is under-staffed — fix the pod, don't absorb it into the GM.</p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- SCALING BAND -->
+  <section class="section">
+    <div class="band">
+      <h3>How it multiplies</h3>
+      <div class="cols">
+        <div class="col">
+          <p class="h">The unit</p>
+          <p>Clone the <b>three seats</b> as one block. New pod = new Account Lead + Product Manager + Order Manager, handed a fresh book of accounts. Never bolt a 4th seat onto an overloaded pod — <b>split instead.</b></p>
+        </div>
+        <div class="col">
+          <p class="h">The trigger</p>
+          <p>Spin up Pod 2 when any one seat is pegged ~3 weeks straight. The load metrics already live in your scorecard — <b>POs Signed, New Accounts, Samples Shipped</b> — they're just sitting at zero. Fill them per person and the ceiling reveals itself.</p>
+        </div>
+        <div class="col">
+          <p class="h">The real ceiling</p>
+          <p>Pods multiply <b>demand</b>; you have <b>one factory</b>. Cloning pods faster than the factory can absorb gives you synchronized OTD failures across all of them. Factory capacity — not headcount — gates how fast you scale.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER: judgment calls -->
+  <section class="foot">
+    <p class="block-label">Judgment calls I made — flag any you'd reverse</p>
+    <ol>
+      <li><b>Quoting sits with the Product Manager, not the Account Lead.</b> The PM builds both the internal cost sheet and the external quote; the Account Lead only sends and chases. If you'd rather sales own pricing, move <code>/quotes/external (build)</code> to Seat 1.</li>
+      <li><b>New-logo hunting is central, not in the pod.</b> The Account Lead is a closer + farmer who receives leads from marketing. If Jocelyn is actually your hunter, her charter changes — hunting and farming are different profiles and shouldn't share one seat as you scale.</li>
+      <li><b>Reorder defaults to the Account Lead</b> because it's a relationship event. The system can't support it yet (<code>/reorders</code> is unbuilt), so it's manual until Tier 2.1 ships.</li>
+      <li><b>On-time delivery is the Order Manager's headline KPI</b> but your ERP doesn't compute it yet. Either accept manual tracking short-term or pull the OTD timer forward in the roadmap.</li>
+    </ol>
+  </section>
+
+</div>
+</body>
+</html>
