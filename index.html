@@ -298,7 +298,7 @@
           <span class="lane-tag">Owns the relationship A–Z + reorders</span>
         </div>
         <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Qualify lead · run intake · capture ship-to</span><div class="chips"><span class="chip">/leads</span><span class="chip">/intake</span><span class="chip sys">clients.leadStage</span></div></div></div>
-        <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Brief PM on the sample request · issue portal token</span><div class="chips"><span class="chip">generateClientPortalToken</span></div></div></div>
+        <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Brief PM on sample · issue portal token · build the external quote (markup, FX, copy)</span><div class="chips"><span class="chip">generateClientPortalToken</span><span class="chip">/quotes/external (build)</span><span class="chip">draftQuoteCopy</span></div></div></div>
         <div class="cell" style="--role:var(--c-account)"><div class="step"><span class="act">Send quote · chase acceptance · get client go-ahead <em>(48 hr SLA)</em></span><div class="chips"><span class="chip">/quotes/external</span><span class="chip sys">status: sent→approved</span></div></div></div>
         <div class="cell empty"></div>
         <div class="cell empty"></div>
@@ -312,7 +312,7 @@
           <span class="lane-tag">New-product dev → first PO</span>
         </div>
         <div class="cell empty"></div>
-        <div class="cell" style="--role:var(--c-product)"><div class="step"><span class="act">Confirm sample received · build sample (digital/offset) · build internal cost + external quote</span><div class="chips"><span class="chip sys">SAM-2026-NNN</span><span class="chip">sample_items</span><span class="chip">/quotes/internal</span><span class="chip">draftQuoteCopy</span></div></div></div>
+        <div class="cell" style="--role:var(--c-product)"><div class="step"><span class="act">Confirm sample received · build sample (digital/offset) · build internal cost</span><div class="chips"><span class="chip sys">SAM-2026-NNN</span><span class="chip">sample_items</span><span class="chip">/quotes/internal</span></div></div></div>
         <div class="cell" style="--role:var(--c-product)"><div class="step"><span class="act">Run revisions · log decision if taken off-portal</span><div class="chips"><span class="chip sys">revision_requested</span><span class="chip">decisionSource</span></div></div></div>
         <div class="cell" style="--role:var(--c-product)"><div class="step"><span class="handoff">Baton ↓ Order Mgr</span><span class="act">Place the FIRST production order on go-ahead</span><div class="chips"><span class="chip">/orders/new</span><span class="chip sys">ORD-2026-NNN</span></div></div></div>
         <div class="cell empty"></div>
@@ -398,6 +398,7 @@
             <p class="block-label">Owns end-to-end</p>
             <ul>
               <li>Lead qualification, full intake, and ship-to capture</li>
+              <li>Building the external quote (markup, FX, copy) off the PM's internal cost sheet</li>
               <li>Quote delivery to the client, acceptance chase, and the 48-hour quote promise</li>
               <li>Portal token issuance and the client's entire portal experience</li>
               <li>Reorders, account growth, and the push to multi-SKU programs</li>
@@ -407,7 +408,7 @@
           <div>
             <p class="block-label">Lives in these modules</p>
             <div class="modchips">
-              <span class="chip">/leads</span><span class="chip">/intake</span><span class="chip">/clients/[id]</span><span class="chip">/quotes/external (send)</span><span class="chip">comms_log</span><span class="chip">portal token</span>
+              <span class="chip">/leads</span><span class="chip">/intake</span><span class="chip">/clients/[id]</span><span class="chip">/quotes/external (build + send)</span><span class="chip">draftQuoteCopy</span><span class="chip">comms_log</span><span class="chip">portal token</span>
             </div>
           </div>
           <div>
@@ -438,7 +439,7 @@
             <ul>
               <li>Confirming the sample request is received and complete</li>
               <li>Sample build — digital vs offset call, supplier coordination, shipping the sample</li>
-              <li>Internal cost build-up and the customer-facing quote (markup, FX, copy)</li>
+              <li>Internal cost build-up — handed to the Account Lead to quote from</li>
               <li>Revisions and re-samples until the client signs off</li>
               <li>Placing the <b>first</b> production order, then the baton pass to Order Manager</li>
               <li>New SKU intake for the account</li>
@@ -447,7 +448,7 @@
           <div>
             <p class="block-label">Lives in these modules</p>
             <div class="modchips">
-              <span class="chip">/samples</span><span class="chip">/quotes/internal</span><span class="chip">/quotes/external (build)</span><span class="chip">/skus/new</span><span class="chip">/orders/new</span>
+              <span class="chip">/samples</span><span class="chip">/quotes/internal</span><span class="chip">/skus/new</span><span class="chip">/orders/new</span>
             </div>
           </div>
           <div>
@@ -567,7 +568,7 @@
   <section class="foot">
     <p class="block-label">Judgment calls I made — flag any you'd reverse</p>
     <ol>
-      <li><b>Quoting sits with the Product Manager, not the Account Lead.</b> The PM builds both the internal cost sheet and the external quote; the Account Lead only sends and chases. If you'd rather sales own pricing, move <code>/quotes/external (build)</code> to Seat 1.</li>
+      <li><b>Pricing is split: PM owns cost, Account Lead owns the quote.</b> The Product Manager builds the internal cost sheet; the Account Lead builds the external quote off it (markup, FX, copy), then sends and chases. This puts customer-facing pricing with the relationship owner.</li>
       <li><b>New-logo hunting is central, not in the pod.</b> The Account Lead is a closer + farmer who receives leads from marketing. If Jocelyn is actually your hunter, her charter changes — hunting and farming are different profiles and shouldn't share one seat as you scale.</li>
       <li><b>Reorder defaults to the Account Lead</b> because it's a relationship event. The system can't support it yet (<code>/reorders</code> is unbuilt), so it's manual until Tier 2.1 ships.</li>
       <li><b>On-time delivery is the Order Manager's headline KPI</b> but your ERP doesn't compute it yet. Either accept manual tracking short-term or pull the OTD timer forward in the roadmap.</li>
